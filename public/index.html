@@ -53,6 +53,12 @@
         <div class="mini-chart"><canvas id="sideMemChart"></canvas></div>
       </button>
 
+      <button type="button" class="res-item" data-key="gpu" id="resGpu">
+        <div class="res-top"><span class="res-name">GPU</span><span class="res-val" id="resGpuVal">--</span></div>
+        <div class="res-sub" id="resGpuSub">--</div>
+        <div class="mini-chart"><canvas id="sideGpuChart"></canvas></div>
+      </button>
+
       <div id="diskItems"></div>
 
       <button type="button" class="res-item" data-key="network" id="resNetwork">
@@ -371,6 +377,21 @@
             </footer>
           </article>
 
+          <article class="ov-card" id="ovGpuCard" title="点击查看 GPU 详情">
+            <header class="ov-head">
+              <span class="ov-title">GPU</span>
+              <span class="ov-value" id="ovGpuPct">--</span>
+              <span class="ov-meta" id="ovGpuMeta">--</span>
+            </header>
+            <div class="ov-chart"><canvas id="ovGpuChart"></canvas></div>
+            <footer class="ov-foot">
+              <span>频率 <b id="ovGpuFreq">--</b></span>
+              <span>引擎 <b id="ovGpuEngine">--</b></span>
+              <span>驱动 <b id="ovGpuDriver">--</b></span>
+              <span class="ov-extra" id="ovGpuModel"></span>
+            </footer>
+          </article>
+
           <article class="ov-card" id="ovNetCard" title="点击查看网络详情">
             <header class="ov-head">
               <span class="ov-title">网络</span>
@@ -508,6 +529,38 @@
           <div><span>型号</span><b id="tblDiskModel">--</b></div>
           <div><span>类型</span><b id="tblDiskType">--</b></div>
           <div><span>状态</span><b id="tblDiskState">--</b></div>
+        </footer>
+      </section>
+
+      <!-- ============================= GPU ============================= -->
+      <section class="view" data-view="gpu" hidden>
+        <header class="detail-head">
+          <div class="head-main">
+            <h1 class="detail-title">GPU</h1>
+            <div class="big-line"><span class="big-val" id="gpuPct">--</span><span class="big-speed" id="gpuFreq">--</span></div>
+            <div class="big-sub" id="gpuModel">—</div>
+          </div>
+        </header>
+
+        <div class="detail-body">
+          <div class="chart-panel">
+            <div class="chart-frame"><canvas id="gpuChart"></canvas></div>
+          </div>
+          <aside class="stats-panel">
+            <div class="stat-row"><span>利用率</span><b id="stGpuUsage">--</b></div>
+            <div class="stat-row"><span>频率</span><b id="stGpuFreq">--</b></div>
+            <div class="stat-row"><span>引擎</span><b id="stGpuEngine">--</b></div>
+            <div class="stat-row"><span>驱动</span><b id="stGpuDriver">--</b></div>
+            <div class="stat-row"><span>厂商</span><b id="stGpuVendor">--</b></div>
+            <div class="stat-row"><span>设备</span><b id="stGpuCard">--</b></div>
+          </aside>
+        </div>
+
+        <footer class="info-table">
+          <div class="wide"><span>图形处理器</span><b id="tblGpuModel">—</b></div>
+          <div><span>驱动</span><b id="tblGpuDriver">—</b></div>
+          <div><span>厂商</span><b id="tblGpuVendor">—</b></div>
+          <div><span>设备节点</span><b id="tblGpuCard">—</b></div>
         </footer>
       </section>
 

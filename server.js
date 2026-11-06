@@ -9,7 +9,7 @@ const http = require('http');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFile } = require('child_process');
+const { execFileSync, execFile } = require('child_process');
 const { promisify } = require('util');
 
 const execFileAsync = promisify(execFile);
@@ -368,6 +368,173 @@ function readDiskStats() {
   return map;
 }
 
+function readGpuInfo() {
+  let model = '';
+  let vendor = '';
+  let driver = '';
+  try {
+    const out = execFileSync('/usr/bin/lspci', ['-nn'], { encoding: 'utf8', timeout: 3000 });
+    const line = String(out || '')
+      .split('\n')
+      .find((item) => /VGA compatible|3D controller|Display controller/i.test(item));
+    if (line) {
+      const m = /:\s+(.+?)\s+\[[0-9a-f]{4}:[0-9a-f]{4}\]/i.exec(line);
+      model = m ? m[1].trim() : line.replace(/^[^:]+:\s*/, '');
+      vendor = /intel/i.test(model) ? 'Intel' : /amd|ati|advanced micro/i.test(model) ? 'AMD' : /nvidia/i.test(model) ? 'NVIDIA' : '';
+    }
+  } catch (err) {
+    /* no lspci */
+  }
+  try {
+    const uevent = readText('/sys/class/drm/card0/device/uevent');
+    const dm = /^DRIVER=(.+)$/m.exec(uevent);
+    if (dm) driver = dm[1].trim();
+    if (!vendor) {
+      const id = /^PCI_ID=(\w+):/m.exec(uevent);
+      if (id) vendor = id[1].toLowerCase() === '8086' ? 'Intel' : id[1].toLowerCase() === '1002' ? 'AMD' : id[1].toLowerCase() === '10de' ? 'NVIDIA' : '';
+    }
+  } catch {
+    /* ignore */
+  }
+  return {
+    model: model || 'GPU',
+    vendor,
+    driver,
+    card: '/dev/dri/card0',
+  };
+}
+
+const gpuFdPrev = new Map();
+let gpuUsageAt = 0;
+
+function readGpuUsage() {
+  const now = Date.now();
+  const dt = gpuUsageAt ? Math.max((now - gpuUsageAt) / 1000, 0.2) : 1;
+  gpuUsageAt = now;
+
+  // AMD: 内核直接提供全局 GPU 占用
+  for (const file of ['/sys/class/drm/card0/device/gpu_busy_percent']) {
+    try {
+      const raw = fs.readFileSync(file, 'utf8').trim();
+      if (raw !== '') {
+        return {
+          usage: Math.round(Math.min(100, Math.max(0, Number(raw))) * 10) / 10,
+          frequencyMHz: null,
+          engine: 'amdgpu',
+          enginePct: Math.round(Number(raw) * 10) / 10,
+        };
+      }
+    } catch {
+      /* not AMD */
+    }
+  }
+
+  // Intel: intel_gpu_top 能看到容器内 ffmpeg 的负载；fdinfo 对容器进程不可见
+  try {
+    let out = '';
+    try {
+      out = execFileSync(
+        '/usr/bin/intel_gpu_top',
+        ['-s', '1000', '-c', '1', '-o', '-'],
+        { encoding: 'utf8', timeout: 2500, maxBuffer: 4 * 1024 * 1024 }
+      );
+    } catch (err) {
+      out = (err && err.stdout) || '';
+    }
+    const lines = String(out || '').trim().split('\n').filter(Boolean);
+    if (lines.length >= 2) {
+      const header = lines[0].split(',').map((part) => part.trim());
+      const values = lines[lines.length - 1].split(',').map((part) => Number(part));
+      const idx = (name) => header.findIndex((item) => item.toLowerCase() === name.toLowerCase());
+      const engineNames = ['RCS %', 'BCS %', 'VCS %', 'VECS %', 'CCS %'];
+      let usage = 0;
+      let engine = '';
+      for (const name of engineNames) {
+        const i = idx(name);
+        if (i < 0) continue;
+        const value = Number.isFinite(values[i]) ? values[i] : 0;
+        if (value >= usage) {
+          usage = value;
+          engine = name.replace(' %', '').toLowerCase();
+        }
+      }
+      const freq = idx('Freq MHz act') >= 0 ? values[idx('Freq MHz act')] : null;
+      return {
+        usage: Math.round(Math.min(100, Math.max(0, usage)) * 10) / 10,
+        frequencyMHz: freq != null && Number.isFinite(freq) ? Math.round(freq) : null,
+        engine: engine || 'i915',
+        enginePct: Math.round(usage * 10) / 10,
+      };
+    }
+  } catch {
+    /* fall back to fdinfo */
+  }
+
+  let pids = [];
+  try {
+    pids = fs.readdirSync('/proc').filter((name) => /^\d+$/.test(name));
+  } catch {
+    pids = [];
+  }
+
+  const engines = {};
+  for (const pid of pids) {
+    let fds = [];
+    try {
+      fds = fs.readdirSync(`/proc/${pid}/fdinfo`);
+    } catch {
+      continue;
+    }
+    const seen = new Set();
+    for (const fd of fds) {
+      const text = readText(`/proc/${pid}/fdinfo/${fd}`);
+      if (!text.includes('drm-engine')) continue;
+      const cid = /^drm-client-id:\s*(\d+)/m.exec(text);
+      const key = `${pid}:${cid ? cid[1] : fd}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      for (const m of text.matchAll(/^drm-engine-([\w-]+):\s*(\d+)\s*ns$/gm)) {
+        engines[m[1]] = (engines[m[1]] || 0) + Number(m[2]);
+      }
+    }
+  }
+
+  let usage = null;
+  let maxEngine = null;
+  for (const [engine, ns] of Object.entries(engines)) {
+    const prev = gpuFdPrev.get(engine);
+    if (prev != null && ns >= prev) {
+      const pct = (ns - prev) / (dt * 1e6);
+      if (usage == null || pct > usage) usage = pct;
+      if (!maxEngine || pct > maxEngine.pct) maxEngine = { engine, pct };
+    }
+    gpuFdPrev.set(engine, ns);
+  }
+
+  let frequencyMHz = null;
+  for (const file of [
+    '/sys/class/drm/card0/device/gt_cur_freq_mhz',
+    '/sys/class/drm/card0/device/gt/gt0/rps/cur_freq_mhz',
+  ]) {
+    try {
+      const raw = fs.readFileSync(file, 'utf8').trim();
+      if (raw) {
+        frequencyMHz = Number(raw);
+        break;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  return {
+    usage: usage == null ? null : Math.round(Math.min(100, Math.max(0, usage)) * 10) / 10,
+    frequencyMHz,
+    engine: maxEngine ? maxEngine.engine : '',
+    enginePct: maxEngine ? Math.round(maxEngine.pct * 10) / 10 : null,
+  };
+}
+
 function scanStaticInfo() {
   const now = Date.now();
   const nextDevices = scanDevices();
@@ -384,6 +551,7 @@ function scanStaticInfo() {
     host: os.hostname(),
     platform: `${os.type()} ${os.release()}`,
     cpu,
+    gpu: readGpuInfo(),
     mem: { total: mem.total, swapTotal: mem.swapTotal },
     devices,
     window: WINDOW,
@@ -3662,6 +3830,7 @@ function buildSample() {
       threads: counts.threads,
     },
     mem,
+    gpu: { ...readGpuUsage(), ...readGpuInfo() },
     disk: { total, devices: diskDevices },
     transfers: lastTransfers,
   };

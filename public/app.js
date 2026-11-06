@@ -7,6 +7,7 @@
     mem: '#b48ee6',
     disk: '#3ddc97',
     read: '#5b9dff',
+    gpu: '#f0b24a',
   };
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -590,6 +591,17 @@
   /* 图表初始化                                                          */
   /* ------------------------------------------------------------------ */
 
+  function gpuTooltip(payload) {
+    if (!payload) return hideTooltip();
+    const value = payload.values[0];
+    showTooltip(
+      timeLabel(payload.index),
+      [{ color: COLORS.gpu, label: 'GPU 使用率', value: value == null ? '—' : pct(value) }],
+      payload.x,
+      payload.y
+    );
+  }
+
   function initCharts() {
     charts.sideCpu = new Chart($('#sideCpuChart'), {
       max: 100,
@@ -641,6 +653,26 @@
       ],
     });
 
+    charts.sideGpu = new Chart($('#sideGpuChart'), {
+      max: 100,
+      grid: false,
+      series: [{ color: COLORS.gpu, fill: true }],
+    });
+    charts.ovGpu = new Chart($('#ovGpuChart'), {
+      max: 100,
+      yLabels: true,
+      yFormat: (v) => `${Math.round(v)}%`,
+      series: [{ color: COLORS.gpu, fill: true }],
+    });
+    charts.gpu = new Chart($('#gpuChart'), {
+      max: 100,
+      labels: true,
+      yFormat: (v) => `${Math.round(v)}%`,
+      hover: true,
+      tooltip: gpuTooltip,
+      series: [{ color: COLORS.gpu, fill: true }],
+    });
+
     charts.cpu = new Chart($('#cpuChart'), {
       max: 100,
       labels: true,
@@ -686,6 +718,8 @@
     };
     const netCard = $('#ovNetCard');
     if (netCard) netCard.addEventListener('click', () => showView('network'));
+    const gpuCard = $('#ovGpuCard');
+    if (gpuCard) gpuCard.addEventListener('click', () => showView('gpu'));
   }
 
   /* ------------------------------------------------------------------ */
@@ -768,9 +802,10 @@
   }
 
   function viewCharts(view) {
-    if (view === 'overview') return [charts.ovCpu, charts.ovMem, charts.ovDisk];
+    if (view === 'overview') return [charts.ovCpu, charts.ovMem, charts.ovDisk, charts.ovGpu, charts.ovNet];
     if (view === 'cpu') return [charts.cpu];
     if (view === 'mem') return [charts.mem];
+    if (view === 'gpu') return [charts.gpu];
     if (view === 'network') return [charts.net];
     return [charts.disk];
   }
@@ -840,6 +875,13 @@
       cpu.baseMHz ? `${(cpu.baseMHz / 1000).toFixed(2)} GHz` : '—'
     );
 
+    const gpu = info.gpu || {};
+    setText('#ovGpuModel', gpu.model || '—');
+    setText('#tblGpuModel', gpu.model || '—');
+    setText('#tblGpuDriver', gpu.driver || '—');
+    setText('#tblGpuVendor', gpu.vendor || '—');
+    setText('#tblGpuCard', gpu.card || '—');
+
     const caches = cpu.caches || {};
     setText('#tblCpuL2', caches.L2 || '—');
     setText('#tblCpuL3', caches.L3 || '—');
@@ -872,9 +914,13 @@
     );
     const writeSeries = pad60(samples.map((s) => s.disk.total.writeBps));
     const readSeries = pad60(samples.map((s) => s.disk.total.readBps));
+    const gpuSeries = pad60(
+      samples.map((s) => (s.gpu && s.gpu.usage != null ? s.gpu.usage : null))
+    );
 
     charts.sideCpu.setData([cpuSeries]);
     charts.sideMem.setData([memSeries]);
+    charts.sideGpu.setData([gpuSeries]);
     if (charts.sideDiskTotal) charts.sideDiskTotal.setData([writeSeries]);
 
     for (const [name, chart] of diskCharts) {
@@ -891,6 +937,8 @@
     charts.ovCpu.setData([cpuSeries]);
     charts.ovMem.setData([memSeries]);
     charts.ovDisk.setData([writeSeries, readSeries]);
+    charts.ovGpu.setData([gpuSeries]);
+    charts.gpu.setData([gpuSeries]);
 
     updateCpuPerformance(last, cpuSeries);
     charts.mem.setData([memSeries]);
@@ -943,6 +991,27 @@
       '#ovMemSwap',
       last.mem.swapTotal ? `${fmtGB(last.mem.swapUsed)} GB` : '未启用'
     );
+
+    const gpu = last.gpu || {};
+    const gpuUsage = gpu.usage != null ? gpu.usage : null;
+    const gpuFreq = gpu.frequencyMHz ? `${gpu.frequencyMHz} MHz` : '—';
+    setText('#resGpuVal', gpuUsage != null ? pct(gpuUsage) : '—');
+    setText('#resGpuSub', gpu.engine ? `${gpu.engine} · ${gpuFreq}` : gpu.model || '—');
+    setText('#ovGpuPct', gpuUsage != null ? pct(gpuUsage) : '—');
+    setText('#ovGpuMeta', gpu.frequencyMHz ? `${gpu.frequencyMHz} MHz` : gpu.engine || '—');
+    setText('#ovGpuFreq', gpuFreq);
+    setText('#ovGpuEngine', gpu.engine || '—');
+    setText('#ovGpuDriver', gpu.driver || '—');
+    setText('#ovGpuModel', gpu.model || '—');
+    setText('#gpuPct', gpuUsage != null ? pct(gpuUsage) : '—');
+    setText('#gpuFreq', gpuFreq);
+    setText('#gpuModel', gpu.model || '—');
+    setText('#stGpuUsage', gpuUsage != null ? pct(gpuUsage) : '—');
+    setText('#stGpuFreq', gpuFreq);
+    setText('#stGpuEngine', gpu.engine || '—');
+    setText('#stGpuDriver', gpu.driver || '—');
+    setText('#stGpuVendor', gpu.vendor || '—');
+    setText('#stGpuCard', gpu.card || '—');
 
     setText('#ovDiskWrite', fmtRate(last.disk.total.writeBps));
     setText('#ovDiskRead', fmtRate(last.disk.total.readBps));
@@ -1650,7 +1719,7 @@ function restorePageState() {
     btn.classList.toggle('active', btn.dataset.cpuMode === state.cpuMode);
   });
   const pages = ['overview', 'performance', 'processes', 'users', 'details', 'services', 'network'];
-  const views = ['overview', 'cpu', 'mem', 'disk', 'network'];
+  const views = ['overview', 'cpu', 'mem', 'disk', 'gpu', 'network'];
   if (!pages.includes(page)) page = 'overview';
   if (!views.includes(view)) view = 'overview';
   setPage(page);
@@ -3208,7 +3277,7 @@ async function loadProcesses() {
       const item = event.target.closest('.res-item');
       if (!item) return;
       const key = item.dataset.key;
-      if (key === 'overview' || key === 'cpu' || key === 'mem' || key === 'network') {
+      if (key === 'overview' || key === 'cpu' || key === 'mem' || key === 'gpu' || key === 'network') {
         showView(key);
         return;
       }
