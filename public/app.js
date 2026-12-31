@@ -1862,6 +1862,7 @@ const PAGE_STATE_KEYS = {
   view: 'task-manager-web.view',
   disk: 'task-manager-web.disk',
   mode: 'task-manager-web.cpuMode',
+  healthCollapsed: 'task-manager-web.healthCollapsed',
 };
 
 function savePageState() {
@@ -2616,6 +2617,28 @@ function drawPlane(ctx, x, y, angle, color) {
 function initExplorer() {
   const refreshButton = $('#healthRefreshBtn');
   if (refreshButton) refreshButton.addEventListener('click', requestHealthRefresh);
+
+  const healthPanel = $('#healthPanel');
+  const healthHead = $('#healthPanelHead');
+  if (healthPanel && healthHead) {
+    let collapsed = true;
+    try {
+      collapsed = localStorage.getItem(PAGE_STATE_KEYS.healthCollapsed) !== '0';
+    } catch {
+      /* localStorage 不可用时忽略 */
+    }
+    healthPanel.classList.toggle('collapsed', collapsed);
+    healthHead.setAttribute('aria-expanded', String(!collapsed));
+    healthHead.addEventListener('click', () => {
+      const nowCollapsed = healthPanel.classList.toggle('collapsed');
+      healthHead.setAttribute('aria-expanded', String(!nowCollapsed));
+      try {
+        localStorage.setItem(PAGE_STATE_KEYS.healthCollapsed, nowCollapsed ? '1' : '0');
+      } catch {
+        /* ignore */
+      }
+    });
+  }
 
   const search = $('#explorerSearch');
   if (search) {

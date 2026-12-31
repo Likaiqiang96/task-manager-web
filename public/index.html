@@ -147,11 +147,14 @@
           </div>
         </div>
 
-        <div class="health-panel" id="healthPanel">
-          <div class="health-panel-head">
+        <div class="health-panel collapsed" id="healthPanel">
+          <button type="button" class="health-panel-head" id="healthPanelHead" aria-expanded="false" aria-controls="healthTable">
+            <svg class="health-chevron" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
             <span class="health-panel-title">磁盘健康</span>
             <span class="health-panel-note">SMART 数据由 UDisks2 提供 · 不支持的设备使用基础检查</span>
-          </div>
+          </button>
           <div class="health-table" id="healthTable"></div>
         </div>
 

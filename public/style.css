@@ -1649,10 +1649,29 @@ body {
 
 .health-panel-head {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding-bottom: 4px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0 0 4px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
   min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.health-chevron {
+  flex: none;
+  color: #8a8a8a;
+  transition: transform 0.24s ease;
+}
+
+.health-panel:not(.collapsed) .health-chevron {
+  transform: rotate(90deg);
 }
 
 .health-panel-title {
@@ -1670,11 +1689,24 @@ body {
   white-space: nowrap;
 }
 
+.health-panel.collapsed .health-panel-note {
+  display: none;
+}
+
 .health-table {
   display: flex;
   flex-direction: column;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
+  max-height: 640px;
+  transition: max-height 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s ease;
+}
+
+.health-panel.collapsed .health-table {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
 }
 
 .health-table::-webkit-scrollbar {
