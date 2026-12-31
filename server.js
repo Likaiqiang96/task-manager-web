@@ -429,47 +429,6 @@ function readGpuUsage() {
     }
   }
 
-  // Intel: intel_gpu_top 能看到容器内 ffmpeg 的负载；fdinfo 对容器进程不可见
-  try {
-    let out = '';
-    try {
-      out = execFileSync(
-        '/usr/bin/intel_gpu_top',
-        ['-s', '1000', '-c', '1', '-o', '-'],
-        { encoding: 'utf8', timeout: 2500, maxBuffer: 4 * 1024 * 1024 }
-      );
-    } catch (err) {
-      out = (err && err.stdout) || '';
-    }
-    const lines = String(out || '').trim().split('\n').filter(Boolean);
-    if (lines.length >= 2) {
-      const header = lines[0].split(',').map((part) => part.trim());
-      const values = lines[lines.length - 1].split(',').map((part) => Number(part));
-      const idx = (name) => header.findIndex((item) => item.toLowerCase() === name.toLowerCase());
-      const engineNames = ['RCS %', 'BCS %', 'VCS %', 'VECS %', 'CCS %'];
-      let usage = 0;
-      let engine = '';
-      for (const name of engineNames) {
-        const i = idx(name);
-        if (i < 0) continue;
-        const value = Number.isFinite(values[i]) ? values[i] : 0;
-        if (value >= usage) {
-          usage = value;
-          engine = name.replace(' %', '').toLowerCase();
-        }
-      }
-      const freq = idx('Freq MHz act') >= 0 ? values[idx('Freq MHz act')] : null;
-      return {
-        usage: Math.round(Math.min(100, Math.max(0, usage)) * 10) / 10,
-        frequencyMHz: freq != null && Number.isFinite(freq) ? Math.round(freq) : null,
-        engine: engine || 'i915',
-        enginePct: Math.round(usage * 10) / 10,
-      };
-    }
-  } catch {
-    /* fall back to fdinfo */
-  }
-
   let pids = [];
   try {
     pids = fs.readdirSync('/proc').filter((name) => /^\d+$/.test(name));
@@ -533,6 +492,88 @@ function readGpuUsage() {
     engine: maxEngine ? maxEngine.engine : '',
     enginePct: maxEngine ? Math.round(maxEngine.pct * 10) / 10 : null,
   };
+}
+
+let gpuLive = null;
+let gpuLiveAt = 0;
+let gpuLiveBusy = false;
+const gpuLivePrev = new Map();
+
+async function collectGpuLive() {
+  if (gpuLiveBusy) return gpuLive;
+  gpuLiveBusy = true;
+  const now = Date.now();
+  const dt = gpuLiveAt ? Math.max((now - gpuLiveAt) / 1000, 0.2) : 1;
+  gpuLiveAt = now;
+  try {
+    // AMD
+    for (const file of ['/sys/class/drm/card0/device/gpu_busy_percent']) {
+      try {
+        const raw = fs.readFileSync(file, 'utf8').trim();
+        if (raw !== '') {
+          gpuLive = {
+            ...readGpuInfo(),
+            usage: Math.round(Math.min(100, Math.max(0, Number(raw))) * 10) / 10,
+            frequencyMHz: null,
+            engine: 'amdgpu',
+            enginePct: Math.round(Number(raw) * 10) / 10,
+            at: now,
+          };
+          return gpuLive;
+        }
+      } catch {
+        /* not AMD */
+      }
+    }
+
+    // Jellyfin 容器内 ffmpeg 的 DRM 引擎计数
+    let usage = null;
+    let engine = '';
+    try {
+      const out = await runCommand(
+        'docker',
+        ['exec', '1Panel-jellyfin-RPSu', 'sh', '-c',
+          'for f in /proc/*/fdinfo/*; do grep -H "drm-engine-" "$f" 2>/dev/null; done'],
+        2500
+      );
+      const engines = {};
+      for (const line of String(out || '').split('\n')) {
+        const m = /drm-engine-([\w-]+):\s*(\d+)\s*ns/.exec(line);
+        if (m) engines[m[1]] = (engines[m[1]] || 0) + Number(m[2]);
+      }
+      for (const [name, ns] of Object.entries(engines)) {
+        const prev = gpuLivePrev.get(name);
+        if (prev != null && ns >= prev) {
+          const pct = (ns - prev) / (dt * 1e6);
+          if (usage == null || pct > usage) {
+            usage = pct;
+            engine = name;
+          }
+        }
+        gpuLivePrev.set(name, ns);
+      }
+    } catch {
+      /* container not running */
+    }
+
+    if (usage == null) {
+      const host = readGpuUsage();
+      usage = host.usage;
+      engine = host.engine;
+    }
+
+    gpuLive = {
+      ...readGpuInfo(),
+      usage: usage == null ? null : Math.round(Math.min(100, Math.max(0, usage)) * 10) / 10,
+      frequencyMHz: null,
+      engine: engine || 'i915',
+      enginePct: usage == null ? null : Math.round(usage * 10) / 10,
+      at: now,
+    };
+    return gpuLive;
+  } finally {
+    gpuLiveBusy = false;
+  }
 }
 
 function scanStaticInfo() {
@@ -631,10 +672,28 @@ function parseCopyCommand(argv, cwd) {
   }
 
   if (command === 'cp' || command === 'mv') {
-    const paths = args.map((arg) => resolveArg(arg, cwd)).filter(Boolean);
-    if (paths.length < 2) return null;
-    const to = paths[paths.length - 1];
-    const from = paths.slice(0, -1).find((p) => fs.existsSync(p)) || paths[0];
+    const positional = [];
+    let targetDir = null;
+    for (let i = 0; i < args.length; i += 1) {
+      const arg = args[i];
+      if (arg === '--') continue;
+      if (arg === '-t' || arg === '--target-directory') {
+        targetDir = resolveArg(args[i + 1] || '', cwd);
+        i += 1;
+        continue;
+      }
+      if (arg.startsWith('--target-directory=')) {
+        targetDir = resolveArg(arg.slice('--target-directory='.length), cwd);
+        continue;
+      }
+      if (arg.startsWith('-') && arg !== '-') continue;
+      positional.push(arg);
+    }
+    const resolved = positional.map((arg) => resolveArg(arg, cwd)).filter(Boolean);
+    if (!resolved.length) return null;
+    const to = targetDir || resolved[resolved.length - 1];
+    const sources = targetDir ? resolved : resolved.slice(0, -1);
+    const from = sources.find((p) => fs.existsSync(p)) || sources[0];
     return from && to ? { from, to } : null;
   }
 
@@ -784,7 +843,7 @@ function describeCopyFile(cmd, pair) {
       }
     }
   }
-  return path.basename(pair.to) || path.basename(pair.from) || '文件拷贝';
+  return path.basename(pair.from) || path.basename(pair.to) || '文件拷贝';
 }
 
 function detectTransfers(now, diskDevices, dtSeconds) {
@@ -1998,7 +2057,7 @@ done
 
 setInterval(() => {
   scanSmbExact().catch(() => {});
-}, 2500);
+}, 5000);
 
 let fileServiceOpenState = { at: 0, container: '', disk: null, file: '', files: [] };
 const fileServiceOpenStates = new Map();
@@ -2159,7 +2218,7 @@ done
 
 setInterval(() => {
   scanFileServiceOpenFiles().catch(() => {});
-}, 2000);
+}, 5000);
 
 const remoteExternalState = {
   active: false,
@@ -3830,7 +3889,7 @@ function buildSample() {
       threads: counts.threads,
     },
     mem,
-    gpu: { ...readGpuUsage(), ...readGpuInfo() },
+    gpu: { ...(getInfo().gpu || {}) },
     disk: { total, devices: diskDevices },
     transfers: lastTransfers,
   };
@@ -3950,7 +4009,7 @@ function serveStatic(pathname, res) {
   });
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
 
   // 记录访问本页面的客户端 IP -> User-Agent，用于识别远程设备类型
@@ -3964,6 +4023,14 @@ const server = http.createServer((req, res) => {
     sendJson(res, getInfo());
     return;
   }
+  if (url.pathname === '/api/gpu') {
+    if (!gpuLive || Date.now() - (gpuLive.at || 0) > 1500) {
+      await collectGpuLive().catch(() => {});
+    }
+    sendJson(res, gpuLive || {});
+    return;
+  }
+
   if (url.pathname === '/api/history') {
     sendJson(res, {
       info: getInfo(),
@@ -4088,28 +4155,75 @@ setInterval(() => {
 }, 2000);
 
 setTimeout(() => collectRemote(), 2000);
-setInterval(() => collectRemote(), 500);
+setInterval(() => collectRemote(), 3000);
 
 setTimeout(() => collectAria2(), 2500);
-setInterval(() => collectAria2(), 1000);
+setInterval(() => collectAria2(), 3000);
 
 setTimeout(() => collectQbittorrent(), 2800);
-setInterval(() => collectQbittorrent(), 1000);
+setInterval(() => collectQbittorrent(), 3000);
 
 setTimeout(() => collectUsers(), 1500);
-setInterval(() => collectUsers(), 5000);
+setInterval(() => collectUsers(), 10000);
 
 setTimeout(() => collectServices(), 1800);
-setInterval(() => collectServices(), 10000);
+setInterval(() => collectServices(), 15000);
 
 setTimeout(() => collectNetwork(), 1200);
-setInterval(() => collectNetwork(), 2000);
+setInterval(() => collectNetwork(), 5000);
 
-server.listen(PORT, HOST, () => {
-  const shown = HOST === '0.0.0.0' ? '0.0.0.0' : HOST;
-  console.log(`任务管理器（Web）已启动: http://${shown}:${PORT}`);
-  console.log(`采样间隔 ${SAMPLE_MS} ms，保留最近 ${WINDOW} 秒历史`);
+/* ------------------------------------------------------------------ */
+/* 按需启动：systemd socket 激活 + 空闲退出                            */
+/* ------------------------------------------------------------------ */
+
+let activeConnections = 0;
+let idleTimer = null;
+const IDLE_EXIT_MS = Number(process.env.IDLE_EXIT_MS || 120000);
+
+function scheduleIdleExit() {
+  if (idleTimer) {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+  }
+  if (activeConnections > 0) return;
+  if (!IDLE_EXIT_MS || IDLE_EXIT_MS <= 0) return;
+  idleTimer = setTimeout(() => {
+    if (activeConnections > 0) return;
+    console.log(`[idle] 无客户端连接 ${IDLE_EXIT_MS}ms，退出并等待下次 socket 激活`);
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 1000).unref();
+  }, IDLE_EXIT_MS);
+}
+
+server.on('connection', (socket) => {
+  activeConnections += 1;
+  if (idleTimer) {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+  }
+  socket.on('close', () => {
+    activeConnections = Math.max(0, activeConnections - 1);
+    scheduleIdleExit();
+  });
 });
+
+const listenFds = Number(process.env.LISTEN_FDS || 0);
+const listenPid = Number(process.env.LISTEN_PID || 0);
+const socketActivated = listenFds > 0 && (listenPid === 0 || listenPid === process.pid);
+
+if (socketActivated) {
+  server.listen({ fd: 3 }, () => {
+    console.log('任务管理器（Web）已由 socket 激活: http://0.0.0.0:8777');
+    console.log(`空闲 ${IDLE_EXIT_MS}ms 后自动退出，等待下次连接`);
+  });
+  scheduleIdleExit();
+} else {
+  server.listen(PORT, HOST, () => {
+    const shown = HOST === '0.0.0.0' ? '0.0.0.0' : HOST;
+    console.log(`任务管理器（Web）已启动: http://${shown}:${PORT}`);
+    console.log(`采样间隔 ${SAMPLE_MS} ms，保留最近 ${WINDOW} 秒历史`);
+  });
+}
 
 function shutdown() {
   console.log('\n正在关闭…');

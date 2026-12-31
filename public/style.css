@@ -1,23 +1,28 @@
 :root {
-  --bg: #1f1f1f;
-  --bg-deep: #191919;
-  --panel: #262626;
-  --panel-2: #232323;
-  --line: #3a3a3a;
-  --line-soft: #333333;
-  --text: #f3f3f3;
-  --muted: #a8a8a8;
-  --dim: #8a8a8a;
+  --bg: #12161d;
+  --bg-deep: #0b0f15;
+  --panel: #1d232d;
+  --panel-2: #191f28;
+  --line: rgba(148, 163, 184, 0.16);
+  --line-soft: rgba(148, 163, 184, 0.11);
+  --text: #f2f6fc;
+  --muted: #a7b2c2;
+  --dim: #7f8b9d;
   --accent: #4cc2ff;
   --cpu: #4cc2ff;
   --mem: #b48ee6;
   --disk: #3ddc97;
-  --read: #5b9dff;
-  --health-good: #3ddc97;
-  --health-warn: #f0b24a;
-  --health-bad: #ff5c5c;
-  --health-unknown: #9a9a9a;
-  --radius: 7px;
+  --read: #6ea8ff;
+  --health-good: #45dfa0;
+  --health-warn: #f2b84b;
+  --health-bad: #ff6670;
+  --health-unknown: #94a0b2;
+  --radius: 10px;
+  --surface: rgba(29, 35, 45, 0.86);
+  --surface-soft: rgba(24, 30, 39, 0.78);
+  --surface-hover: rgba(37, 45, 57, 0.94);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.035);
 }
 
 * {
@@ -2936,4 +2941,1662 @@ body {
   background: rgba(240, 192, 90, 0.08);
   font-size: 9px;
   line-height: 13px;
+}
+
+/* ------------------------------------------------------------------ */
+/* 手机：保留 Windows 视觉，切换为纵向内容流和触控卡片                  */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 720px), (max-width: 950px) and (max-height: 500px) {
+  body {
+    font-size: 14px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+
+  .window {
+    height: 100dvh;
+  }
+
+  .titlebar {
+    height: 36px;
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+
+  .tabs {
+    height: 48px;
+    gap: 0;
+    padding: 0 max(6px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left));
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+  }
+
+  .tab {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+    scroll-snap-align: center;
+  }
+
+  .workspace {
+    min-width: 0;
+    flex-direction: column;
+  }
+
+  .detail {
+    width: 100%;
+    min-height: 0;
+    padding: 12px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .statusbar {
+    height: calc(30px + env(safe-area-inset-bottom));
+    padding: 0 max(12px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px, env(safe-area-inset-left));
+  }
+
+  #hostText,
+  .statusbar .spacer {
+    display: none;
+  }
+
+  .search-box input {
+    font-size: 16px;
+  }
+
+  /* 性能资源改为可横滑的紧凑卡片，主内容独占屏幕宽度。 */
+  .resource-list {
+    width: 100%;
+    height: auto;
+    flex: none;
+    display: flex;
+    gap: 8px;
+    padding: 8px 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: 0;
+    border-bottom: 1px solid #383838;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    scroll-padding: 0 12px;
+    overscroll-behavior-x: contain;
+  }
+
+  .resource-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  #diskItems {
+    display: contents;
+  }
+
+  .res-item {
+    width: 148px;
+    min-height: 86px;
+    flex: 0 0 148px;
+    gap: 2px;
+    padding: 8px 10px;
+    background: #262626;
+    border: 1px solid #343434;
+    scroll-snap-align: start;
+  }
+
+  .res-item[data-key="overview"] {
+    flex-basis: 132px;
+    width: 132px;
+  }
+
+  .res-item[data-key="overview"] .res-val {
+    display: none;
+  }
+
+  .res-item.active::before {
+    top: 10px;
+    bottom: 10px;
+  }
+
+  .mini-chart {
+    height: 28px;
+    margin-top: 3px;
+  }
+
+  .performance-pages {
+    flex: 1 0 auto;
+    min-height: 100%;
+  }
+
+  .performance-pages > .view,
+  .view {
+    height: auto;
+    min-height: 100%;
+    flex: 1 0 auto;
+  }
+
+  .overview-grid {
+    flex: 1 0 auto;
+    grid-template-rows: none;
+    grid-auto-rows: minmax(200px, auto);
+    gap: 10px;
+  }
+
+  .ov-card {
+    min-height: 200px;
+    padding: 12px;
+  }
+
+  .ov-head {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+
+  .ov-value {
+    font-size: 24px;
+  }
+
+  .ov-meta {
+    flex: 1;
+    min-width: 72px;
+  }
+
+  .ov-chart {
+    min-height: 92px;
+  }
+
+  .ov-foot {
+    gap: 4px 14px;
+  }
+
+  .ov-disk-dual {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .ov-head .legend {
+    margin-left: 0;
+  }
+
+  .detail-head {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .head-main {
+    width: 100%;
+  }
+
+  .detail-title {
+    font-size: 18px;
+  }
+
+  .big-val {
+    font-size: 32px;
+  }
+
+  .big-speed {
+    font-size: 16px;
+  }
+
+  .big-sub {
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  .head-side {
+    padding-top: 0;
+  }
+
+  .cpu-head-side,
+  .segmented {
+    width: 100%;
+  }
+
+  .segmented button {
+    flex: 1;
+    min-height: 40px;
+    font-size: 12px;
+  }
+
+  .detail-body {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .chart-panel {
+    min-height: 250px;
+  }
+
+  .chart-frame {
+    height: 240px;
+    min-height: 240px;
+    flex: none;
+    padding: 6px;
+  }
+
+  .stats-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+    overflow: visible;
+  }
+
+  .stat-row {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    padding: 8px 0;
+  }
+
+  .stat-sep {
+    grid-column: 1 / -1;
+  }
+
+  .mount {
+    max-width: 100%;
+  }
+
+  .info-table {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    padding: 10px 2px 4px;
+  }
+
+  .info-table .wide {
+    grid-column: 1 / -1;
+  }
+
+  .info-table > div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .info-table b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .cpu-cores-grid {
+    flex: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: none !important;
+    grid-auto-rows: 120px;
+  }
+
+  .cpu-core-chart {
+    min-height: 88px;
+  }
+
+  /* 总览页不再把磁盘、远程设备和传输状态挤压在一个屏幕内。 */
+  .explorer-page,
+  .processes-page,
+  .list-page {
+    height: auto;
+    min-height: 100%;
+  }
+
+  .explorer-toolbar {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .address-bar {
+    height: 40px;
+    flex: 1 1 100%;
+  }
+
+  .explorer-actions {
+    width: 100%;
+  }
+
+  .explorer-actions .search-box {
+    width: auto;
+    height: 40px;
+    flex: 1;
+  }
+
+  .toolbar-btn {
+    height: 40px;
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  .toolbar-btn span {
+    display: inline;
+  }
+
+  .explorer-heading {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+
+  .health-summary {
+    margin-left: 0;
+  }
+
+  .disk-grid-wrap {
+    flex: none;
+  }
+
+  .disk-grid {
+    position: static;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    gap: 10px;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .disk-card {
+    min-height: 144px;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .disk-icon-wrap,
+  .disk-icon {
+    width: 52px;
+    height: 52px;
+  }
+
+  .disk-open {
+    opacity: 0.7;
+  }
+
+  .capacity-text {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .remote-panel,
+  .health-panel {
+    padding: 10px;
+  }
+
+  .remote-head,
+  .health-panel-head {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .remote-body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .remote-globe {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .remote-devices {
+    width: 100%;
+    scroll-snap-type: x proximity;
+  }
+
+  .remote-device {
+    width: min(240px, 78vw);
+    min-height: 48px;
+    scroll-snap-align: start;
+  }
+
+  .health-panel-note {
+    white-space: normal;
+    line-height: 1.4;
+  }
+
+  .health-table {
+    gap: 8px;
+    overflow: visible;
+  }
+
+  .health-row.head {
+    display: none;
+  }
+
+  .health-row:not(.head) {
+    min-width: 0;
+    min-height: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 8px;
+    padding: 10px;
+    background: #262626;
+    border: 1px solid #353535;
+    border-radius: 5px;
+  }
+
+  .health-row .hdisk {
+    grid-column: 1 / 3;
+    grid-row: 1;
+  }
+
+  .health-row .hstatus {
+    grid-column: 3;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .health-row:not(.head) > span:nth-child(n + 3) {
+    font-size: 12px;
+  }
+
+  .health-row:not(.head) > span:nth-child(n + 3)::before {
+    display: block;
+    margin-bottom: 3px;
+    color: #777777;
+    font-size: 10px;
+    font-weight: 400;
+  }
+
+  .health-row > span:nth-child(3)::before {
+    content: "温度";
+  }
+
+  .health-row > span:nth-child(4)::before {
+    content: "通电时间";
+  }
+
+  .health-row > span:nth-child(5)::before {
+    content: "坏扇区";
+  }
+
+  .health-row > span:nth-child(6) {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .health-row > span:nth-child(6)::before {
+    content: "剩余空间";
+  }
+
+  .health-row > span:nth-child(7) {
+    grid-column: 2 / 4;
+    grid-row: 3;
+  }
+
+  .health-row > span:nth-child(7)::before {
+    content: "数据来源";
+  }
+
+  .transfer-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .transfer-title {
+    min-height: 24px;
+  }
+
+  .transfer-list {
+    width: 100%;
+  }
+
+  .transfer-idle {
+    white-space: normal;
+    line-height: 1.5;
+  }
+
+  #transferCanvas {
+    display: none;
+  }
+
+  /* 工具栏和搜索框使用整行，避免小屏被标题挤成窄条。 */
+  .process-toolbar,
+  .list-toolbar {
+    min-height: 0;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .process-title,
+  .list-title {
+    min-height: 28px;
+  }
+
+  .process-actions,
+  .list-page .search-box,
+  .list-search {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .process-search,
+  .list-page .search-box {
+    width: 100%;
+    height: 40px;
+  }
+
+  .process-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 10px 12px;
+    white-space: normal;
+  }
+
+  .process-summary > span {
+    min-width: 0;
+  }
+
+  .process-table-wrap,
+  .list-table-wrap {
+    min-height: 240px;
+    flex: 1 0 auto;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+  }
+
+  .process-table,
+  .list-table,
+  .users-table,
+  .services-table,
+  .network-table,
+  .tree-table {
+    min-width: 0;
+  }
+
+  .process-rows,
+  #usersRows,
+  #servicesRows,
+  #networkRows,
+  #treeRows {
+    display: grid;
+    gap: 8px;
+  }
+
+  /* 保留名称 / CPU / 内存三个最常用排序入口。 */
+  .process-head {
+    position: static;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    min-height: 42px;
+    margin-bottom: 8px;
+    padding: 0 4px;
+    border: 1px solid #3a3a3a;
+    border-radius: 6px;
+  }
+
+  .process-head .col-pid,
+  .process-head .col-state,
+  .process-head .col-disk,
+  .process-head .col-threads,
+  .process-head .col-user {
+    display: none;
+  }
+
+  .process-head .sortable {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .process-head .col-name {
+    justify-content: flex-start;
+    padding-left: 8px;
+  }
+
+  .process-head .col-disk.sortable {
+    display: none;
+  }
+
+  .process-row:not(.process-head) {
+    min-width: 0;
+    min-height: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+    padding: 12px;
+    background: #242424;
+    border: 1px solid #3a3a3a;
+    border-radius: 6px;
+  }
+
+  .process-name-cell {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 24px;
+  }
+
+  .proc-name {
+    font-size: 13px;
+  }
+
+  .process-row > span:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .proc-pid {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .proc-pid::before,
+  .threads-cell::before,
+  .user-cell::before {
+    color: #777777;
+  }
+
+  .proc-pid::before {
+    content: "PID ";
+  }
+
+  .process-row > .metric {
+    grid-column: 1 / -1;
+    height: 30px;
+    padding: 0 9px;
+  }
+
+  .process-row > .metric.cpu {
+    grid-row: 3;
+  }
+
+  .process-row > .metric.mem {
+    grid-row: 4;
+  }
+
+  .metric::before {
+    position: relative;
+    z-index: 1;
+    margin-right: auto;
+    color: #b8b8b8;
+    font-size: 11px;
+  }
+
+  .metric.cpu::before {
+    content: "CPU";
+  }
+
+  .metric.mem::before {
+    content: "内存";
+  }
+
+  .metric b {
+    z-index: 1;
+    font-size: 12px;
+  }
+
+  .process-row > .disk-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    white-space: normal;
+  }
+
+  .process-row > .disk-cell:nth-child(6) {
+    grid-column: 1;
+    grid-row: 5;
+  }
+
+  .process-row > .disk-cell:nth-child(7) {
+    grid-column: 2;
+    grid-row: 5;
+  }
+
+  .process-row > .disk-cell:nth-child(6)::before,
+  .process-row > .disk-cell:nth-child(7)::before {
+    color: #777777;
+    font-size: 10px;
+  }
+
+  .process-row > .disk-cell:nth-child(6)::before {
+    content: "磁盘读取";
+  }
+
+  .process-row > .disk-cell:nth-child(7)::before {
+    content: "磁盘写入";
+  }
+
+  .threads-cell,
+  .user-cell {
+    display: flex;
+    gap: 5px;
+    text-align: left;
+  }
+
+  .threads-cell {
+    grid-column: 1;
+    grid-row: 6;
+  }
+
+  .user-cell {
+    grid-column: 2;
+    grid-row: 6;
+  }
+
+  .threads-cell::before {
+    content: "线程";
+    flex: none;
+  }
+
+  .user-cell::before {
+    content: "用户";
+    flex: none;
+  }
+
+  /* 进程树将命令放在首行，其余指标组成两行。 */
+  .details-page .process-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .tree-help,
+  .details-page > .process-hint {
+    display: none;
+  }
+
+  .tree-action {
+    min-height: 40px;
+    font-size: 12px;
+  }
+
+  .tree-head {
+    display: none;
+  }
+
+  .tree-row:not(.tree-head) {
+    min-height: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 8px;
+    padding: 10px 12px;
+    background: #242424;
+    border: 1px solid #3a3a3a;
+    border-radius: 6px;
+  }
+
+  .tree-cmd {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-height: 30px;
+  }
+
+  .tree-toggle,
+  .tree-toggle-space {
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+  }
+
+  .tree-branch {
+    max-width: 30vw;
+    overflow: hidden;
+  }
+
+  .tree-name {
+    min-width: 0;
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tree-args {
+    display: none;
+  }
+
+  .tree-user::before,
+  .tree-pid::before,
+  .tree-ppid::before,
+  .tree-cpu::before,
+  .tree-mem::before,
+  .tree-state::before {
+    display: block;
+    margin-bottom: 3px;
+    color: #777777;
+    font-size: 10px;
+    text-align: left;
+  }
+
+  .tree-user::before {
+    content: "用户";
+  }
+
+  .tree-pid::before {
+    content: "PID";
+  }
+
+  .tree-ppid::before {
+    content: "PPID";
+  }
+
+  .tree-cpu::before {
+    content: "CPU";
+  }
+
+  .tree-mem::before {
+    content: "内存";
+  }
+
+  .tree-state::before {
+    content: "状态";
+  }
+
+  /* 用户、服务和网络连接使用带字段名的卡片，不再横向拖宽表。 */
+  .list-head {
+    display: none;
+  }
+
+  .list-summary {
+    flex: none;
+    gap: 8px 14px;
+    padding: 10px 12px;
+  }
+
+  .network-rate-note {
+    display: none;
+  }
+
+  .list-row:not(.list-head) {
+    min-width: 0;
+    min-height: 0;
+    gap: 10px 12px;
+    padding: 12px;
+    background: #242424;
+    border: 1px solid #3a3a3a;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+
+  .list-row > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .users-table .list-row:not(.list-head) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .u-user {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 14px;
+  }
+
+  .u-host {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .u-host::before,
+  .u-sessions::before,
+  .u-conns::before,
+  .u-tty::before,
+  .u-login::before,
+  .u-idle::before,
+  .u-command::before {
+    color: #777777;
+    font-weight: 400;
+  }
+
+  .u-host::before {
+    content: "来源 ";
+  }
+
+  .u-sessions::before {
+    content: "会话 ";
+  }
+
+  .u-conns::before {
+    content: "连接 ";
+  }
+
+  .u-tty,
+  .u-login,
+  .u-command {
+    grid-column: 1 / -1;
+  }
+
+  .u-tty::before {
+    content: "终端：";
+  }
+
+  .u-login::before {
+    content: "登录：";
+  }
+
+  .u-idle::before {
+    content: "空闲：";
+  }
+
+  .u-command::before {
+    content: "命令：";
+  }
+
+  .services-table .list-row:not(.list-head) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .s-name {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 13px;
+  }
+
+  .s-state {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .s-sub,
+  .s-desc {
+    grid-column: 1 / -1;
+  }
+
+  .s-sub::before,
+  .s-desc::before {
+    color: #777777;
+  }
+
+  .s-sub::before {
+    content: "子状态：";
+  }
+
+  .s-desc::before {
+    content: "描述：";
+  }
+
+  .network-table .list-row:not(.list-head) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .network-table .n-app {
+    grid-column: 1 / -1;
+    font-size: 14px;
+  }
+
+  .network-table .list-row > span:nth-child(2) {
+    grid-column: 1;
+  }
+
+  .network-table .list-row > span:nth-child(3) {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .network-table .n-state,
+  .network-table .n-local,
+  .network-table .n-remote,
+  .network-table .n-total {
+    grid-column: 1 / -1;
+  }
+
+  .network-table .n-recv {
+    grid-column: 1;
+  }
+
+  .network-table .n-send {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .n-state::before,
+  .n-local::before,
+  .n-remote::before,
+  .n-recv::before,
+  .n-send::before,
+  .n-total::before {
+    color: #777777;
+    font-size: 11px;
+  }
+
+  .n-state::before {
+    content: "状态：";
+  }
+
+  .n-local::before {
+    content: "本地：";
+  }
+
+  .n-remote::before {
+    content: "远程：";
+  }
+
+  .n-recv::before {
+    content: "接收 ";
+  }
+
+  .n-send::before {
+    content: "发送 ";
+  }
+
+  .n-total::before {
+    content: "累计 ";
+  }
+
+  .toast {
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    bottom: calc(48px + env(safe-area-inset-bottom));
+    text-align: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .detail {
+    padding: 10px;
+  }
+
+  .resource-list {
+    padding-right: 10px;
+    padding-left: 10px;
+    scroll-padding: 0 10px;
+  }
+
+  .res-item {
+    width: 136px;
+    flex-basis: 136px;
+  }
+
+  .info-table {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .info-table .wide {
+    grid-column: 1;
+  }
+
+  .ov-disk-dual {
+    width: 100%;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Windows 11 视觉优化：Mica 背景、层次卡片与清晰的状态反馈             */
+/* ------------------------------------------------------------------ */
+
+body {
+  background: var(--bg-deep);
+  letter-spacing: 0.01em;
+}
+
+.window {
+  background:
+    radial-gradient(ellipse 75% 55% at 0% 0%, rgba(76, 194, 255, 0.085), transparent 70%),
+    radial-gradient(ellipse 60% 55% at 100% 0%, rgba(180, 142, 230, 0.065), transparent 72%),
+    linear-gradient(145deg, #171c25 0%, #11161d 52%, #121820 100%);
+}
+
+.titlebar {
+  height: 42px;
+  padding-left: 14px;
+  background: linear-gradient(180deg, rgba(35, 42, 53, 0.94), rgba(25, 31, 40, 0.9));
+  border-bottom-color: var(--line);
+  box-shadow: 0 1px 12px rgba(0, 0, 0, 0.16), var(--highlight);
+  backdrop-filter: blur(18px);
+}
+
+.tb-left {
+  gap: 10px;
+}
+
+.app-icon {
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  background: linear-gradient(145deg, rgba(76, 194, 255, 0.22), rgba(76, 194, 255, 0.07));
+  border: 1px solid rgba(76, 194, 255, 0.22);
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(76, 194, 255, 0.1), var(--highlight);
+}
+
+#iconFolder {
+  background: linear-gradient(145deg, rgba(240, 192, 90, 0.2), rgba(240, 192, 90, 0.06));
+  border-color: rgba(240, 192, 90, 0.2);
+  box-shadow: 0 4px 14px rgba(240, 192, 90, 0.08), var(--highlight);
+}
+
+.tb-title {
+  color: #edf3fb;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.tabs {
+  height: 48px;
+  gap: 4px;
+  padding: 0 12px;
+  background: rgba(15, 20, 27, 0.66);
+  border-bottom-color: var(--line);
+  box-shadow: var(--highlight);
+  backdrop-filter: blur(16px);
+}
+
+.tab {
+  padding: 0 14px;
+  color: #96a3b5;
+  border-radius: 8px 8px 0 0;
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease;
+}
+
+.tab:hover {
+  color: #e4edf8;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.tab.active {
+  color: #ffffff;
+  background: linear-gradient(180deg, rgba(76, 194, 255, 0.075), rgba(76, 194, 255, 0.015));
+  text-shadow: 0 0 18px rgba(76, 194, 255, 0.18);
+}
+
+.tab.active::after {
+  left: 16px;
+  right: 16px;
+  height: 3px;
+  background: linear-gradient(90deg, #39a8ee, #73d0ff);
+  box-shadow: 0 0 12px rgba(76, 194, 255, 0.45);
+}
+
+.resource-list {
+  padding: 10px 8px;
+  background: rgba(19, 24, 32, 0.7);
+  border-right-color: var(--line);
+  backdrop-filter: blur(14px);
+}
+
+.res-item {
+  margin-bottom: 3px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.res-item:hover {
+  background: var(--surface-hover);
+  border-color: var(--line);
+  transform: translateX(2px);
+}
+
+.res-item.active {
+  background: linear-gradient(100deg, rgba(76, 194, 255, 0.14), rgba(76, 194, 255, 0.035));
+  border-color: rgba(76, 194, 255, 0.17);
+  box-shadow: var(--highlight);
+}
+
+.res-item.active::before {
+  width: 3px;
+  background: #64caff;
+  box-shadow: 0 0 10px rgba(76, 194, 255, 0.55);
+}
+
+.res-name {
+  color: #e7edf6;
+  font-weight: 600;
+}
+
+.res-val {
+  color: #d5e0ed;
+}
+
+.res-sub {
+  color: #8592a4;
+}
+
+.detail {
+  background: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(76, 194, 255, 0.025), transparent 75%);
+}
+
+.ov-card,
+.disk-card,
+.stats-panel,
+.remote-panel,
+.health-panel,
+.transfer-bar,
+.process-summary,
+.list-summary {
+  background: linear-gradient(145deg, rgba(31, 38, 49, 0.9), rgba(23, 29, 38, 0.84));
+  border-color: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow), var(--highlight);
+}
+
+.ov-card {
+  --card-accent: var(--accent);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.overview-grid .ov-card:nth-child(2) {
+  --card-accent: var(--mem);
+}
+
+.overview-grid .ov-card:nth-child(3) {
+  --card-accent: var(--disk);
+}
+
+.overview-grid .ov-card:nth-child(4) {
+  --card-accent: #f0c05a;
+}
+
+.overview-grid .ov-card:nth-child(5) {
+  --card-accent: var(--read);
+}
+
+.ov-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--card-accent), transparent 78%);
+  opacity: 0.72;
+}
+
+.ov-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--card-accent) 35%, transparent);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.25), var(--highlight);
+}
+
+#ovGpuCard {
+  cursor: pointer;
+}
+
+.ov-title {
+  display: inline-flex;
+  align-items: center;
+  color: #e3eaf4;
+}
+
+.ov-title::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  background: var(--card-accent);
+  border-radius: 50%;
+  box-shadow: 0 0 9px color-mix(in srgb, var(--card-accent) 45%, transparent);
+}
+
+.ov-value,
+.big-val {
+  color: #f7faff;
+  font-weight: 650;
+  text-shadow: 0 2px 18px rgba(215, 235, 255, 0.08);
+}
+
+.ov-meta,
+.big-sub {
+  color: #909eaf;
+}
+
+.ov-foot {
+  color: #8b98aa;
+}
+
+.ov-foot b {
+  color: #d5dfeb;
+}
+
+.detail-title,
+.explorer-heading h2,
+.process-title h2,
+.list-title h2 {
+  color: #f1f5fb;
+  letter-spacing: 0.01em;
+}
+
+.chart-frame {
+  background: rgba(8, 12, 18, 0.55);
+  border-color: var(--line);
+  border-radius: var(--radius);
+  box-shadow: inset 0 1px 12px rgba(0, 0, 0, 0.2), 0 1px 0 rgba(255, 255, 255, 0.025);
+}
+
+.stats-panel {
+  background: linear-gradient(145deg, rgba(31, 38, 49, 0.86), rgba(23, 29, 38, 0.8));
+}
+
+.stat-row {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.065);
+}
+
+.stat-row:last-child {
+  border-bottom: 0;
+}
+
+.stat-row span {
+  color: #929fb1;
+}
+
+.stat-row b {
+  color: #e6edf6;
+}
+
+.stat-sep {
+  background: var(--line);
+}
+
+.info-table {
+  border-top-color: var(--line);
+}
+
+.info-table span {
+  color: #8492a5;
+}
+
+.info-table b {
+  color: #d8e2ee;
+}
+
+.disk-card {
+  transition: transform 0.17s ease, background 0.17s ease, border-color 0.17s ease, box-shadow 0.17s ease;
+}
+
+.disk-card:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(145deg, rgba(38, 47, 60, 0.96), rgba(26, 33, 43, 0.92));
+  border-color: rgba(76, 194, 255, 0.26);
+  box-shadow: 0 15px 34px rgba(0, 0, 0, 0.26), var(--highlight);
+}
+
+.disk-icon {
+  filter: drop-shadow(0 5px 8px rgba(76, 194, 255, 0.12));
+}
+
+.disk-name {
+  color: #eef4fb;
+}
+
+.capacity-bar {
+  height: 6px;
+  background: rgba(148, 163, 184, 0.13);
+}
+
+.capacity-bar i {
+  background: linear-gradient(90deg, #369fdf, #63ccff);
+  box-shadow: 0 0 10px rgba(76, 194, 255, 0.24);
+}
+
+.capacity-bar.warn i {
+  background: linear-gradient(90deg, #d99c35, #f4c567);
+}
+
+.capacity-bar.bad i {
+  background: linear-gradient(90deg, #e34f5b, #ff7c84);
+}
+
+.health-badge {
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+
+.remote-globe,
+.remote-device {
+  background: rgba(32, 39, 50, 0.78);
+  border-color: var(--line);
+  border-radius: 8px;
+}
+
+.remote-globe.active,
+.remote-device.active {
+  box-shadow: 0 0 20px rgba(76, 194, 255, 0.06), var(--highlight);
+}
+
+.search-box {
+  background: rgba(16, 22, 30, 0.72);
+  border-color: rgba(148, 163, 184, 0.2);
+  border-radius: 8px;
+  box-shadow: var(--highlight);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.search-box:hover {
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+.search-box:focus-within {
+  background: rgba(19, 26, 35, 0.95);
+  border-color: rgba(76, 194, 255, 0.65);
+  box-shadow: 0 0 0 3px rgba(76, 194, 255, 0.09), var(--highlight);
+}
+
+.search-box input {
+  color: #eef4fb;
+}
+
+.search-box input::placeholder {
+  color: #718095;
+}
+
+.toolbar-btn,
+.tree-action,
+.segmented button {
+  background: linear-gradient(180deg, rgba(44, 53, 66, 0.92), rgba(31, 38, 49, 0.92));
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #dce6f2;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.toolbar-btn:hover,
+.tree-action:hover,
+.segmented button:hover {
+  background: linear-gradient(180deg, rgba(54, 65, 80, 0.98), rgba(37, 45, 57, 0.96));
+  border-color: rgba(76, 194, 255, 0.3);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.segmented button.active {
+  background: linear-gradient(135deg, rgba(53, 135, 180, 0.9), rgba(48, 93, 135, 0.92));
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.icon-btn {
+  border-radius: 6px;
+}
+
+.process-table-wrap,
+.list-table-wrap {
+  background: rgba(19, 25, 33, 0.74);
+  border-color: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow), var(--highlight);
+}
+
+.process-head,
+.list-head,
+.tree-head,
+.health-row.head {
+  background: rgba(34, 41, 52, 0.96);
+  border-bottom-color: var(--line);
+  color: #98a6b8;
+  backdrop-filter: blur(12px);
+}
+
+.process-row:not(.process-head):hover,
+.list-row:not(.list-head):hover,
+.tree-row:not(.tree-head):hover,
+.health-row:not(.head):hover {
+  background: rgba(48, 59, 73, 0.42);
+}
+
+.process-head .sortable.active {
+  color: #7bd2ff;
+}
+
+.metric {
+  border: 1px solid rgba(148, 163, 184, 0.07);
+  background: rgba(42, 51, 63, 0.62);
+}
+
+.metric b {
+  color: #f3f7fc;
+}
+
+.state-pill,
+.svc-badge,
+.proto-badge,
+.dir-badge,
+.disk-kind,
+.health-source-tag {
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  font-style: normal;
+  font-weight: 500;
+}
+
+.statusbar {
+  background: linear-gradient(180deg, rgba(24, 30, 39, 0.96), rgba(18, 23, 31, 0.98));
+  border-top-color: var(--line);
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.12), var(--highlight);
+  color: #8997a9;
+}
+
+.statusbar b {
+  color: #bdc9d8;
+}
+
+.live-dot {
+  animation: tm-live-pulse 2.4s ease-in-out infinite;
+}
+
+.live-dot.off {
+  animation: none;
+}
+
+@keyframes tm-live-pulse {
+  0%, 100% {
+    box-shadow: 0 0 5px rgba(61, 220, 151, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 12px rgba(61, 220, 151, 0.9);
+  }
+}
+
+.tooltip,
+.toast {
+  background: rgba(34, 42, 53, 0.94);
+  border-color: rgba(148, 163, 184, 0.25);
+  border-radius: 9px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38), var(--highlight);
+  backdrop-filter: blur(18px);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(132, 148, 168, 0.35);
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 166, 190, 0.5);
+}
+
+@media (hover: none) {
+  .ov-card:hover,
+  .disk-card:hover,
+  .res-item:hover,
+  .toolbar-btn:hover,
+  .tree-action:hover,
+  .segmented button:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 720px), (max-width: 950px) and (max-height: 500px) {
+  .titlebar {
+    height: 38px;
+  }
+
+  .app-icon {
+    width: 26px;
+    height: 26px;
+    padding: 5px;
+  }
+
+  .tabs {
+    height: 50px;
+    padding-right: max(6px, env(safe-area-inset-right));
+    padding-left: max(6px, env(safe-area-inset-left));
+  }
+
+  .resource-list {
+    padding: 8px 12px;
+    background: rgba(18, 24, 32, 0.86);
+    border-bottom-color: var(--line);
+    scroll-padding: 0 12px;
+  }
+
+  .res-item {
+    margin-bottom: 0;
+    background: linear-gradient(145deg, rgba(32, 39, 50, 0.92), rgba(24, 30, 39, 0.88));
+    border-color: var(--line);
+    box-shadow: var(--highlight);
+  }
+
+  .res-item.active {
+    background: linear-gradient(120deg, rgba(50, 85, 108, 0.88), rgba(27, 39, 51, 0.92));
+    border-color: rgba(76, 194, 255, 0.3);
+  }
+
+  .ov-card,
+  .disk-card,
+  .stats-panel,
+  .remote-panel,
+  .health-panel,
+  .transfer-bar,
+  .process-summary,
+  .list-summary {
+    box-shadow: 0 7px 22px rgba(0, 0, 0, 0.17), var(--highlight);
+  }
+
+  .process-table-wrap,
+  .list-table-wrap {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .process-head {
+    background: linear-gradient(145deg, rgba(34, 42, 53, 0.96), rgba(25, 32, 41, 0.94));
+    border-color: var(--line);
+  }
+
+  .process-row:not(.process-head),
+  .list-row:not(.list-head),
+  .tree-row:not(.tree-head),
+  .health-row:not(.head) {
+    background: linear-gradient(145deg, rgba(31, 38, 49, 0.94), rgba(23, 29, 38, 0.9));
+    border-color: var(--line);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14), var(--highlight);
+  }
+}
+
+@media (max-width: 380px) {
+  .resource-list {
+    scroll-padding: 0 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

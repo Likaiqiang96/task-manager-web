@@ -17,6 +17,8 @@
     info: null,
     samples: [],
     networkSeries: [],
+    gpuLive: null,
+    gpuTimer: null,
     view: 'overview',
     cpuMode: 'total',
     cpuCoreCharts: [],
@@ -232,7 +234,7 @@
 
     bindHover() {
       const canvas = this.canvas;
-      canvas.style.touchAction = 'none';
+      canvas.style.touchAction = 'pan-y';
 
       canvas.addEventListener('pointermove', (e) => {
         const rect = canvas.getBoundingClientRect();
@@ -801,6 +803,17 @@
     $$('.res-item').forEach((el) => el.classList.toggle('active', el.dataset.key === key));
   }
 
+  async function loadGpuLive() {
+    try {
+      const response = await fetch('/api/gpu', { cache: 'no-store' });
+      if (!response.ok) return;
+      state.gpuLive = await response.json();
+      render();
+    } catch {
+      /* ignore */
+    }
+  }
+
   function viewCharts(view) {
     if (view === 'overview') return [charts.ovCpu, charts.ovMem, charts.ovDisk, charts.ovGpu, charts.ovNet];
     if (view === 'cpu') return [charts.cpu];
@@ -821,7 +834,10 @@
       el.hidden = el.dataset.view !== view;
     });
 
+    const detail = $('.detail');
+    if (detail) detail.scrollTop = 0;
     syncActive();
+    if (view === 'gpu') loadGpuLive();
     if (view === 'disk') updateDiskStatic();
 
     requestAnimationFrame(() => {
@@ -992,7 +1008,7 @@
       last.mem.swapTotal ? `${fmtGB(last.mem.swapUsed)} GB` : '未启用'
     );
 
-    const gpu = last.gpu || {};
+    const gpu = state.gpuLive || last.gpu || {};
     const gpuUsage = gpu.usage != null ? gpu.usage : null;
     const gpuFreq = gpu.frequencyMHz ? `${gpu.frequencyMHz} MHz` : '—';
     setText('#resGpuVal', gpuUsage != null ? pct(gpuUsage) : '—');
@@ -1748,6 +1764,8 @@ function setPage(page) {
   $('#usersPage').hidden = !users;
   $('#servicesPage').hidden = !services;
   $('#networkPage').hidden = !network;
+  const detail = $('.detail');
+  if (detail) detail.scrollTop = 0;
   setText('#tbTitle', next === 'overview' ? '文件资源管理器' : '任务管理器');
   const gaugeIcon = $('#iconGauge');
   const folderIcon = $('#iconFolder');
@@ -1757,6 +1775,18 @@ function setPage(page) {
   $$('.tab[data-page]').forEach((tab) => {
     tab.classList.toggle('active', tab.dataset.page === next);
   });
+
+  const activeTab = $('.tab[data-page].active');
+  if (activeTab) {
+    requestAnimationFrame(() => {
+      const tabs = activeTab.closest('.tabs');
+      if (!tabs || tabs.scrollWidth <= tabs.clientWidth) return;
+      const tabsRect = tabs.getBoundingClientRect();
+      const tabRect = activeTab.getBoundingClientRect();
+      const left = tabs.scrollLeft + tabRect.left - tabsRect.left - (tabs.clientWidth - tabRect.width) / 2;
+      tabs.scrollTo({ left: Math.max(0, left), behavior: 'auto' });
+    });
+  }
 
   hideTooltip();
 
@@ -1785,6 +1815,10 @@ function setPage(page) {
     renderNetwork();
     loadNetwork();
   } else {
+    if (state.gpuTimer) {
+      clearInterval(state.gpuTimer);
+      state.gpuTimer = null;
+    }
     renderRemote();
     requestAnimationFrame(() => {
       resizeTransferCanvas();
