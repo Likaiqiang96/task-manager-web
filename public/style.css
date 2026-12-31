@@ -4590,6 +4590,204 @@ body {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* 交互动效：短促入场、排序过渡、按压反馈与实时状态                     */
+/* ------------------------------------------------------------------ */
+
+.tab,
+.res-item,
+.toolbar-btn,
+.tree-action,
+.segmented button,
+.icon-btn {
+  position: relative;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tm-ripple {
+  position: absolute;
+  z-index: 2;
+  border-radius: 50%;
+  background: currentColor;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+}
+
+.tab.active::after {
+  transform-origin: center;
+  animation: tm-underline-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.res-item.active {
+  animation: tm-resource-select 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.toolbar-btn:active,
+.tree-action:active,
+.segmented button:active,
+.icon-btn:active,
+.tab:active,
+.res-item:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.process-head .sortable {
+  transition: color 0.18s ease, text-shadow 0.18s ease;
+}
+
+.process-head .sortable.active {
+  text-shadow: 0 0 14px rgba(76, 194, 255, 0.24);
+}
+
+.head-arrow {
+  display: inline-block;
+  transform-origin: center;
+}
+
+.sortable.active .head-arrow {
+  animation: tm-arrow-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.process-row:not(.process-head),
+.list-row:not(.list-head),
+.tree-row:not(.tree-head),
+.health-row:not(.head) {
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.tree-toggle {
+  transition: color 0.16s ease, transform 0.16s ease;
+}
+
+.tree-toggle:active {
+  transform: scale(0.78);
+}
+
+.mem-bar .seg {
+  transition: width 0.65s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.capacity-bar i {
+  position: relative;
+  overflow: hidden;
+}
+
+.capacity-bar i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  opacity: 0;
+  transform: translateX(-100%);
+}
+
+.disk-card:hover .capacity-bar i::after,
+.disk-card:focus-visible .capacity-bar i::after {
+  animation: tm-bar-sheen 0.85s ease-out;
+}
+
+.remote-globe.active .remote-globe-icon svg {
+  animation: tm-globe-breathe 3.2s ease-in-out infinite;
+}
+
+.remote-device.active {
+  animation: tm-remote-active 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.search-box svg {
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.search-box:focus-within svg {
+  color: var(--accent);
+  transform: scale(1.08);
+}
+
+@keyframes tm-underline-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.25);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes tm-resource-select {
+  from {
+    opacity: 0.72;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tm-arrow-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tm-bar-sheen {
+  0% {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  35% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+@keyframes tm-globe-breathe {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.08) rotate(3deg);
+  }
+}
+
+@keyframes tm-remote-active {
+  from {
+    opacity: 0.7;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 720px), (max-width: 950px) and (max-height: 500px) {
+  .res-item.active {
+    animation-name: tm-resource-select-mobile;
+  }
+
+  @keyframes tm-resource-select-mobile {
+    from {
+      opacity: 0.75;
+      transform: translateY(2px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

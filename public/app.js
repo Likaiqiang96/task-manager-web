@@ -112,11 +112,156 @@
     return mounts.length > 1 ? `${first} 等 ${mounts.length} 个` : first;
   }
 
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const valueAnimations = new WeakMap();
+
+  function motionAllowed() {
+    return !motionPreference.matches && typeof Element.prototype.animate === 'function';
+  }
+
+  function animateValue(el) {
+    if (!motionAllowed() || !el.matches('.ov-value, .big-val, .res-val')) return;
+    if (el.closest('[hidden]') || !el.getClientRects().length) return;
+    const previous = valueAnimations.get(el);
+    if (previous) previous.cancel();
+    const animation = el.animate(
+      [
+        { opacity: 0.58, filter: 'brightness(1.45)', textShadow: '0 0 16px rgba(76, 194, 255, 0.42)' },
+        { opacity: 1, filter: 'brightness(1)', textShadow: '0 0 0 rgba(76, 194, 255, 0)' },
+      ],
+      { duration: 260, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+    );
+    valueAnimations.set(el, animation);
+    animation.onfinish = () => {
+      if (valueAnimations.get(el) === animation) valueAnimations.delete(el);
+    };
+  }
+
+  function animatePanel(root) {
+    if (!root || !motionAllowed() || root.hidden || root.closest('[hidden]')) return;
+    root.animate(
+      [
+        { opacity: 0, transform: 'translateY(7px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ],
+      { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+    );
+    const selector = [
+      '.explorer-toolbar', '.explorer-heading', '.disk-card', '.remote-panel', '.health-panel',
+      '.transfer-bar', '.ov-card', '.detail-head', '.chart-panel', '.stats-panel', '.info-table',
+      '.process-toolbar', '.process-summary', '.process-table-wrap', '.list-toolbar',
+      '.list-summary', '.list-table-wrap',
+    ].join(',');
+    $$(selector, root)
+      .filter((el) => !el.hidden && el.getClientRects().length)
+      .slice(0, 12)
+      .forEach((el, index) => {
+        el.animate(
+          [
+            { opacity: 0, transform: 'translateY(12px) scale(0.992)' },
+            { opacity: 1, transform: 'translateY(0) scale(1)' },
+          ],
+          {
+            duration: 330,
+            delay: Math.min(index * 36, 280),
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            fill: 'backwards',
+          }
+        );
+      });
+  }
+
+  function animatePage(page) {
+    const root = page === 'performance'
+      ? $('#performancePages > .view:not([hidden])')
+      : $(`[data-page-panel="${page}"]`);
+    animatePanel(root);
+  }
+
+  function animateRows(container, selector, limit = 10) {
+    if (!container || !motionAllowed()) return;
+    requestAnimationFrame(() => {
+      $$(selector, container).slice(0, limit).forEach((row, index) => {
+        row.animate(
+          [
+            { opacity: 0, transform: 'translateY(6px)' },
+            { opacity: 1, transform: 'translateY(0)' },
+          ],
+          {
+            duration: 220,
+            delay: Math.min(index * 20, 120),
+            easing: 'cubic-bezier(0.2, 0, 0, 1)',
+            fill: 'backwards',
+          }
+        );
+      });
+    });
+  }
+
+  function captureProcessPositions() {
+    const positions = new Map();
+    $$('#processRows .process-row[data-pid]').forEach((row) => {
+      positions.set(row.dataset.pid, row.getBoundingClientRect().top);
+    });
+    return positions;
+  }
+
+  function animateProcessReorder(positions) {
+    if (!motionAllowed()) return;
+    requestAnimationFrame(() => {
+      $$('#processRows .process-row[data-pid]').slice(0, 24).forEach((row, index) => {
+        const previousTop = positions.get(row.dataset.pid);
+        const currentTop = row.getBoundingClientRect().top;
+        const delta = previousTop == null ? 0 : previousTop - currentTop;
+        row.animate(
+          [
+            {
+              opacity: previousTop == null ? 0 : 0.76,
+              transform: `translateY(${previousTop == null ? 8 : delta}px)`,
+            },
+            { opacity: 1, transform: 'translateY(0)' },
+          ],
+          {
+            duration: Math.min(460, 330 + Math.abs(delta) * 0.25),
+            delay: Math.min(index * 8, 80),
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+          }
+        );
+      });
+    });
+  }
+
+  function addRipple(event) {
+    if (!motionAllowed() || event.button !== 0) return;
+    const control = event.target.closest('.tab, .res-item, .toolbar-btn, .tree-action, .segmented button, .icon-btn');
+    if (!control || control.disabled || control.getAttribute('aria-disabled') === 'true') return;
+    const rect = control.getBoundingClientRect();
+    const ripple = document.createElement('span');
+    const size = Math.max(rect.width, rect.height) * 2;
+    ripple.className = 'tm-ripple';
+    ripple.style.width = `${size}px`;
+    ripple.style.height = `${size}px`;
+    ripple.style.left = `${event.clientX - rect.left}px`;
+    ripple.style.top = `${event.clientY - rect.top}px`;
+    control.appendChild(ripple);
+    const animation = ripple.animate(
+      [
+        { opacity: 0.2, transform: 'translate(-50%, -50%) scale(0)' },
+        { opacity: 0, transform: 'translate(-50%, -50%) scale(1)' },
+      ],
+      { duration: 480, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+    );
+    animation.onfinish = () => ripple.remove();
+  }
+
   function setText(sel, value) {
     const el = $(sel);
     if (!el) return;
     const text = String(value);
-    if (el.textContent !== text) el.textContent = text;
+    if (el.textContent !== text) {
+      el.textContent = text;
+      animateValue(el);
+    }
   }
 
   function withAlpha(hex, alpha) {
@@ -546,6 +691,17 @@
     });
     savePageState();
     render();
+    requestAnimationFrame(() => {
+      const panel = state.cpuMode === 'cores' ? $('#cpuCoresGrid') : $('#cpuTotalPanel');
+      if (!panel || !motionAllowed() || panel.hidden) return;
+      panel.animate(
+        [
+          { opacity: 0.25, transform: 'translateY(6px) scale(0.994)' },
+          { opacity: 1, transform: 'translateY(0) scale(1)' },
+        ],
+        { duration: 300, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+      );
+    });
   }
 
   function memTooltip(payload) {
@@ -824,8 +980,9 @@
   }
 
   function showView(view, diskName = null) {
-    if (state.page !== 'performance') setPage('performance');
+    if (state.page !== 'performance') setPage('performance', false);
     hideTooltip();
+    const viewChanged = state.view !== view || state.diskName !== (view === 'disk' ? diskName : null);
     state.view = view;
     state.diskName = view === 'disk' ? diskName : null;
     savePageState();
@@ -843,6 +1000,7 @@
     requestAnimationFrame(() => {
       viewCharts(view).forEach((chart) => chart.resize());
       render();
+      if (viewChanged) animatePanel($('#performancePages > .view:not([hidden])'));
     });
   }
 
@@ -1744,10 +1902,11 @@ function restorePageState() {
   }
 }
 
-function setPage(page) {
+function setPage(page, animate = true) {
   const next = ['performance', 'processes', 'users', 'services', 'network', 'details'].includes(page)
     ? page
     : 'overview';
+  const pageChanged = state.page !== next;
   state.page = next;
   const performance = next === 'performance';
   const processes = next === 'processes';
@@ -1823,6 +1982,22 @@ function setPage(page) {
     requestAnimationFrame(() => {
       resizeTransferCanvas();
       updateTransferBar();
+    });
+  }
+
+  if (animate && pageChanged) {
+    requestAnimationFrame(() => {
+      animatePage(next);
+      const icon = next === 'overview' ? folderIcon : gaugeIcon;
+      if (icon && motionAllowed()) {
+        icon.animate(
+          [
+            { opacity: 0.25, transform: 'rotate(-10deg) scale(0.82)' },
+            { opacity: 1, transform: 'rotate(0) scale(1)' },
+          ],
+          { duration: 300, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+        );
+      }
     });
   }
 
@@ -3002,7 +3177,7 @@ function renderProcesses() {
         const memTitle = escapeHtml(
           `内存 ${fmtBytes(proc.rssBytes)} · ${(proc.memPct || 0).toFixed(1)}%`
         );
-        return `<div class="process-row" title="${title}">
+        return `<div class="process-row" data-pid="${proc.pid}" title="${title}">
           <span class="process-name-cell">${processIcon(displayName)}<span class="proc-name">${escapeHtml(
             displayName
           )}</span></span>
@@ -3172,6 +3347,7 @@ function updateProcessSummary() {
 
 function setProcessSort(key) {
   if (!key) return;
+  const previousPositions = captureProcessPositions();
   if (state.processSort.key === key) {
     state.processSort.dir = state.processSort.dir === 'asc' ? 'desc' : 'asc';
   } else {
@@ -3179,6 +3355,7 @@ function setProcessSort(key) {
     state.processSort.dir = key === 'name' ? 'asc' : 'desc';
   }
   renderProcesses();
+  animateProcessReorder(previousPositions);
 }
 
 function initProcessUI() {
@@ -3195,6 +3372,7 @@ function initProcessUI() {
     search.addEventListener('input', (event) => {
       state.processQuery = event.target.value;
       renderProcesses();
+      animateRows($('#processRows'), '.process-row');
     });
   }
 }
@@ -3307,6 +3485,8 @@ async function loadProcesses() {
   /* ------------------------------------------------------------------ */
 
   function bindUI() {
+    document.addEventListener('pointerdown', addRipple, { passive: true });
+
     $('.resource-list').addEventListener('click', (event) => {
       const item = event.target.closest('.res-item');
       if (!item) return;
@@ -3347,6 +3527,7 @@ async function loadProcesses() {
         if (state.treeExpanded.has(pid)) state.treeExpanded.delete(pid);
         else state.treeExpanded.add(pid);
         renderProcessTree();
+        animateRows(treeRows, '.tree-row', 16);
       });
     }
 
@@ -3356,6 +3537,7 @@ async function loadProcesses() {
         const list = (state.processTree && state.processTree.list) || [];
         state.treeExpanded = new Set(list.map((proc) => proc.pid));
         renderProcessTree();
+        animateRows($('#treeRows'), '.tree-row', 16);
       });
     }
 
@@ -3364,6 +3546,7 @@ async function loadProcesses() {
       collapseAll.addEventListener('click', () => {
         state.treeExpanded.clear();
         renderProcessTree();
+        animateRows($('#treeRows'), '.tree-row', 16);
       });
     }
 
@@ -3376,6 +3559,7 @@ async function loadProcesses() {
       servicesSearch.addEventListener('input', (event) => {
         state.servicesQuery = event.target.value;
         renderServices();
+        animateRows($('#servicesRows'), '.list-row');
       });
     }
 
@@ -3384,6 +3568,7 @@ async function loadProcesses() {
       networkSearch.addEventListener('input', (event) => {
         state.networkQuery = event.target.value;
         renderNetwork();
+        animateRows($('#networkRows'), '.list-row');
       });
     }
   }
@@ -3416,6 +3601,9 @@ async function loadProcesses() {
   bindUI();
   setLive(false);
   restorePageState();
+  if (state.page === 'overview') {
+    window.setTimeout(() => animatePage('overview'), 80);
+  }
   loadInfo();
   loadHealth();
   loadProcesses();
